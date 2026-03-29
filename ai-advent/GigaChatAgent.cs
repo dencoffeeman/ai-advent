@@ -53,6 +53,19 @@ public class GigaChatAgent
         return response;
     }
 
+    public void LoadHistory(IEnumerable<Message> messages, int totalPromptTokens = 0,
+        int totalCompletionTokens = 0, decimal totalCost = 0m)
+    {
+        _history.Clear();
+        _history.AddRange(messages);
+        TotalPromptTokens = totalPromptTokens;
+        TotalCompletionTokens = totalCompletionTokens;
+        TotalCost = totalCost;
+
+        var systemMsg = _history.FirstOrDefault(m => m.Role == "system");
+        SystemPrompt = systemMsg?.Content;
+    }
+
     public void Reset()
     {
         _history.Clear();

@@ -21,6 +21,7 @@ Console.WriteLine();
 // await new TaskDay5(gigaChat, config.ReportsDir).RunAsync();
 
 var agent = new GigaChatAgent(gigaChat, systemPrompt: "Ты — полезный ассистент. Отвечай кратко и по делу.");
-await new TaskDay6(agent).RunAsync();
+// await new TaskDay6(agent).RunAsync();
+await new TaskDay7(agent, config.ReportsDir).RunAsync();
 
 return 0;
