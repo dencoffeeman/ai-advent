@@ -38,8 +38,6 @@ public class GigaChatClient : IDisposable
 
     public async Task<ChatResponse> AskFullAsync(ChatPrompt chatPrompt)
     {
-        await EnsureAccessTokenAsync();
-
         var messages = new List<Message>();
 
         if (!string.IsNullOrWhiteSpace(chatPrompt.SystemPrompt))
@@ -47,17 +45,32 @@ public class GigaChatClient : IDisposable
 
         messages.Add(new Message { Role = "user", Content = chatPrompt.Prompt });
 
+        return await SendChatAsync(messages, chatPrompt.Model, chatPrompt.Temperature, chatPrompt.MaxTokens, chatPrompt.Prompt);
+    }
+
+    public async Task<ChatResponse> ChatAsync(List<Message> messages, string model = "GigaChat",
+        double? temperature = null, int? maxTokens = null)
+    {
+        var prompt = messages.LastOrDefault(m => m.Role == "user")?.Content ?? string.Empty;
+        return await SendChatAsync(messages, model, temperature, maxTokens, prompt);
+    }
+
+    private async Task<ChatResponse> SendChatAsync(List<Message> messages, string model,
+        double? temperature, int? maxTokens, string prompt)
+    {
+        await EnsureAccessTokenAsync();
+
         var request = new ChatRequest
         {
-            Model = chatPrompt.Model,
+            Model = model,
             Messages = messages,
         };
 
-        if (chatPrompt.Temperature.HasValue)
-            request.Temperature = chatPrompt.Temperature.Value;
+        if (temperature.HasValue)
+            request.Temperature = temperature.Value;
 
-        if (chatPrompt.MaxTokens.HasValue)
-            request.MaxTokens = chatPrompt.MaxTokens.Value;
+        if (maxTokens.HasValue)
+            request.MaxTokens = maxTokens.Value;
 
         var json = JsonConvert.SerializeObject(request);
         using var httpRequest = new HttpRequestMessage(HttpMethod.Post, $"{ApiBaseUrl}/chat/completions")
@@ -77,11 +90,11 @@ public class GigaChatClient : IDisposable
             ?? new ChatResponse();
 
         chatResponse.Elapsed = sw.Elapsed;
-        chatResponse.Model = chatPrompt.Model;
-        chatResponse.Prompt = chatPrompt.Prompt;
-        chatResponse.Temperature = chatPrompt.Temperature;
+        chatResponse.Model = model;
+        chatResponse.Prompt = prompt;
+        chatResponse.Temperature = temperature;
 
-        var (inputRate, outputRate) = Pricing.GetValueOrDefault(chatPrompt.Model, (0m, 0m));
+        var (inputRate, outputRate) = Pricing.GetValueOrDefault(model, (0m, 0m));
         chatResponse.Cost = (chatResponse.PromptTokens / 1000m * inputRate)
                           + (chatResponse.CompletionTokens / 1000m * outputRate);
 
